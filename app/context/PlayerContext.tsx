@@ -10,6 +10,7 @@ import React, {
   Dispatch,
   SetStateAction,
 } from 'react';
+import { useSession } from 'next-auth/react';
 import { LibraryTrack } from '@app-types/libraryTrack';
 import { usePlaybackSaver } from '../hooks/usePlaybackSaver';
 import { useAudioEngine } from '../hooks/useAudioEngine';
@@ -56,6 +57,8 @@ export const PlayerContext = createContext<PlayerContextProps | undefined>(
 );
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
+  const { status } = useSession();
+  const canSyncPlayback = status === 'authenticated';
   const audioRef = useRef<HTMLAudioElement>(null);
   const [track, setTrack] = useState<LibraryTrack | null>(null);
   const [currentTime, setCurrentTime] = useState<number>(0);
@@ -68,16 +71,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     'off',
   );
   const lastLinearQueueRef = useRef<LibraryTrack[]>([]);
-  const { persist: persistPlayback, debouncedPersist } = usePlaybackSaver({
-    track,
-    currentTime,
-    isPlaying,
-    queue,
-    currentTrackIndex,
-    volume,
-    isShuffle,
-    repeatMode,
-  });
+  const { persist: persistPlayback, debouncedPersist } = usePlaybackSaver(
+    {
+      track,
+      currentTime,
+      isPlaying,
+      queue,
+      currentTrackIndex,
+      volume,
+      isShuffle,
+      repeatMode,
+    },
+    canSyncPlayback,
+  );
 
   const {
     fadeToVolume,
@@ -97,6 +103,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   });
 
   usePlaybackHydration({
+    enabled: canSyncPlayback,
     setQueue,
     setTrack,
     setCurrentTrackIndex,

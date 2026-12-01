@@ -1,4 +1,5 @@
 import { NextAuthOptions } from 'next-auth';
+import { UPLOAD_RETURN_PATH } from './uploadNavigation';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
@@ -189,6 +190,10 @@ export const authOptions: NextAuthOptions = {
       }
 
       if (resolvedUrl.pathname === '/' || resolvedUrl.pathname === '/login') {
+        return resolvedUrl.toString();
+      }
+
+      if (resolvedUrl.pathname + resolvedUrl.search === UPLOAD_RETURN_PATH) {
         return resolvedUrl.toString();
       }
 

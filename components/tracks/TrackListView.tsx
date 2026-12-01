@@ -23,10 +23,10 @@ import { TrackItem } from './TrackItem';
 interface TrackListViewProps {
   tracks: TrackWithCover[];
   onSelect: (track: TrackWithCover) => void | Promise<void>;
-  onDelete: (track: TrackWithCover) => void;
+  onDelete?: (track: TrackWithCover) => void;
   onAddToQueue: (track: TrackWithCover) => void;
   onPlayNext: (track: TrackWithCover) => void;
-  onAddToPlaylist: (track: TrackWithCover) => void;
+  onAddToPlaylist?: (track: TrackWithCover) => void;
   onRemoveFromPlaylist?: (track: TrackWithCover) => void;
   reorderable?: boolean;
   onReorder?: (orderedTracks: TrackWithCover[]) => void;

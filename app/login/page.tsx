@@ -5,12 +5,14 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { FcGoogle } from 'react-icons/fc';
 import AuthShell from '@components/auth/AuthShell';
 import AlertBanner from '@components/ui/AlertBanner';
+import { UPLOAD_RETURN_PATH } from '@utils/uploadNavigation';
 import { useAuthForm } from '../hooks/useAuthForm';
 
 function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const signingInToUpload = callbackUrl === UPLOAD_RETURN_PATH;
 
   const { values, error, submitting, setError, updateField, handleSubmit } =
     useAuthForm({
@@ -39,12 +41,20 @@ function LoginPage() {
   return (
     <AuthShell
       eyebrow="Welcome back"
-      title="Sign in to Streamstress"
+      title={
+        signingInToUpload
+          ? 'Sign in to upload a track'
+          : 'Sign in to Streamstress'
+      }
       footer={
         <p className="text-sm text-center text-muted">
           Don&apos;t have an account?{' '}
           <a
-            href="/register"
+            href={
+              signingInToUpload
+                ? `/register?callbackUrl=${encodeURIComponent(UPLOAD_RETURN_PATH)}`
+                : '/register'
+            }
             className="text-accentLight dark:text-accentDark hover:underline font-semibold"
           >
             Sign Up

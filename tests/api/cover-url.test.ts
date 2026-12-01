@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { GET } from '@/api/tracks/cover-url/route';
+import { guestTrackFilter } from '@services/featured';
 
 const { getServerSessionMock, userFindUnique, trackFindFirst, s3Send } =
   vi.hoisted(() => ({
@@ -66,13 +67,42 @@ describe('api/tracks/cover-url', () => {
     expect(res.status).toBe(200);
   });
 
-  it('rejects unauthorized', async () => {
+  it('requires sign-in for raw storage keys', async () => {
+    getServerSessionMock.mockResolvedValue(null);
+    const res = await GET(
+      new Request(
+        'http://localhost/api/tracks/cover-url?key=covers/sample.jpg',
+      ) as any,
+    );
+    expect(res.status).toBe(401);
+    expect(trackFindFirst).not.toHaveBeenCalled();
+  });
+  it('serves guest covers through the Featured playlist', async () => {
     getServerSessionMock.mockResolvedValue(null);
     const res = await GET(
       new Request(
         'http://localhost/api/tracks/cover-url?trackId=track-1',
       ) as any,
     );
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
+    expect(trackFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'track-1',
+        ...guestTrackFilter,
+      },
+      select: { imageURL: true, userId: true, isFeatured: true },
+    });
+  });
+
+  it('does not fetch a private cover for a guest', async () => {
+    getServerSessionMock.mockResolvedValue(null);
+    trackFindFirst.mockResolvedValue(null);
+    const res = await GET(
+      new Request(
+        'http://localhost/api/tracks/cover-url?trackId=private',
+      ) as any,
+    );
+    expect(res.status).toBe(404);
+    expect(s3Send).not.toHaveBeenCalled();
   });
 });

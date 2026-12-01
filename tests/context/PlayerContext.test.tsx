@@ -4,6 +4,10 @@ import React from 'react';
 import { PlayerContext, PlayerProvider } from '@/context/PlayerContext';
 import { buildTrack } from '../helpers/mockPlayerContext';
 
+vi.mock('next-auth/react', () => ({
+  useSession: () => ({ status: 'unauthenticated' }),
+}));
+
 describe('PlayerContext', () => {
   it('toggles play/pause using the underlying audio element', async () => {
     const play = vi.fn().mockResolvedValue(undefined);

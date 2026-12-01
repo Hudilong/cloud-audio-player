@@ -2,8 +2,9 @@
 
 import React, { useContext, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { UPLOAD_LOGIN_PATH } from '@utils/uploadNavigation';
 import { LibraryTrack } from '@app-types/libraryTrack';
 import { PlayerContext } from '@/context/PlayerContext';
 import LibraryHeader from '@components/library/LibraryHeader';
@@ -37,6 +38,7 @@ const PlaylistPickerModal = dynamic(
 export default function Library(): JSX.Element {
   const { status, data: session } = useSession();
   const router = useRouter();
+  const shouldOpenUpload = useSearchParams().get('upload') === '1';
   const [redirecting, setRedirecting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const playerContext = useContext(PlayerContext);
@@ -129,9 +131,14 @@ export default function Library(): JSX.Element {
   useEffect(() => {
     if (status === 'unauthenticated') {
       setRedirecting(true);
-      router.replace('/login');
+      router.replace(shouldOpenUpload ? UPLOAD_LOGIN_PATH : '/login');
     }
-  }, [status, router]);
+
+    if (status === 'authenticated' && shouldOpenUpload) {
+      openUploadModal();
+      router.replace('/library', { scroll: false });
+    }
+  }, [status, shouldOpenUpload, router, openUploadModal]);
 
   if (!playerContext) {
     throw new Error('Library must be used within a PlayerProvider');

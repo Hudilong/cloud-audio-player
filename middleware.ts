@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+import { UPLOAD_RETURN_PATH } from '@utils/uploadNavigation';
 import {
   applyRateLimit,
   getClientIp,
@@ -91,6 +92,12 @@ export async function middleware(request: NextRequest) {
     });
 
     if (token) {
+      if (
+        pathname === '/login' &&
+        request.nextUrl.searchParams.get('callbackUrl') === UPLOAD_RETURN_PATH
+      ) {
+        return NextResponse.redirect(new URL(UPLOAD_RETURN_PATH, request.url));
+      }
       const url = request.nextUrl.clone();
       url.pathname = '/library';
       url.search = '';

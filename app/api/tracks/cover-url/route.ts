@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import prisma from '@utils/prisma';
 import { authOptions } from '@utils/authOptions';
+import { guestTrackFilter } from '@services/featured';
 
 const getPublicUrl = (key: string) => {
   const base = process.env.NEXT_PUBLIC_BUCKET_URL;
@@ -30,14 +31,14 @@ const createS3Client = (
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
 
-  if (!session || !session.user?.email) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
   const url = new URL(request.url);
   const trackId = url.searchParams.get('trackId');
   const keyParam = url.searchParams.get('key');
 
+  const email = session?.user?.email;
+  if (!email && (!trackId || keyParam)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   if (!trackId && !keyParam) {
     return NextResponse.json(
       { error: 'trackId or key is required' },
@@ -45,12 +46,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { id: true, role: true },
-  });
+  const user = email
+    ? await prisma.user.findUnique({
+        where: { email },
+        select: { id: true, role: true },
+      })
+    : null;
 
-  if (!user) {
+  if (email && !user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
 
@@ -58,7 +61,12 @@ export async function GET(request: NextRequest) {
 
   if (trackId) {
     const track = await prisma.track.findUnique({
-      where: { id: trackId },
+      where: user
+        ? { id: trackId }
+        : {
+            id: trackId,
+            ...guestTrackFilter,
+          },
       select: { imageURL: true, userId: true, isFeatured: true },
     });
 
@@ -66,13 +74,17 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Cover not found' }, { status: 404 });
     }
 
-    const ownsTrack = track.userId === user.id;
-    if (!ownsTrack && !track.isFeatured && user.role !== 'ADMIN') {
+    if (
+      user &&
+      track.userId !== user.id &&
+      !track.isFeatured &&
+      user.role !== 'ADMIN'
+    ) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     imageKey = track.imageURL;
-  } else if (keyParam) {
+  } else if (keyParam && user) {
     const trackForKey = await prisma.track.findFirst({
       where: { imageURL: keyParam },
       select: { id: true, userId: true, isFeatured: true },
@@ -86,9 +98,11 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  if (!imageKey) {
+  if (!imageKey || (!user && imageKey.startsWith('http'))) {
     return NextResponse.json({ error: 'Cover not found' }, { status: 404 });
   }
+
+  const cacheControl = user ? 'private, no-store' : 'public, max-age=300';
 
   // If the cover is already a URL, proxy it so Next/Image can consume bytes from this origin.
   if (imageKey.startsWith('http')) {
@@ -105,7 +119,7 @@ export async function GET(request: NextRequest) {
         status: 200,
         headers: {
           'Content-Type': contentType,
-          'Cache-Control': 'public, max-age=300',
+          'Cache-Control': cacheControl,
         },
       });
     } catch (error) {
@@ -141,7 +155,7 @@ export async function GET(request: NextRequest) {
           status: 200,
           headers: {
             'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=300',
+            'Cache-Control': cacheControl,
           },
         });
       } catch (error) {
@@ -174,7 +188,7 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': s3Response.ContentType || 'image/jpeg',
-        'Cache-Control': 'public, max-age=300',
+        'Cache-Control': cacheControl,
       },
     });
   } catch (error) {
@@ -196,7 +210,7 @@ export async function GET(request: NextRequest) {
           status: 200,
           headers: {
             'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=300',
+            'Cache-Control': cacheControl,
           },
         });
       } catch (proxyError) {

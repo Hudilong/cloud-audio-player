@@ -74,7 +74,9 @@ describe('usePlaybackHydration', () => {
 
     await waitFor(() => expect(result.current.queue).toHaveLength(2));
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/playback');
+    expect(fetchMock).toHaveBeenCalledWith('/api/playback', {
+      signal: expect.any(AbortSignal),
+    });
     expect(result.current.currentTrackIndex).toBe(1);
     expect(result.current.track?.id).toBe('two');
     expect(result.current.currentTime).toBe(42);

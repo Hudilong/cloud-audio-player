@@ -74,7 +74,7 @@ export default function Player() {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
+      const target = event.target instanceof HTMLElement ? event.target : null;
       const isEditable =
         target &&
         (target.tagName === 'INPUT' ||
@@ -83,6 +83,7 @@ export default function Player() {
       if (isEditable) return;
 
       if (event.code === 'Space') {
+        if (target?.closest('button, a, [role="button"]')) return;
         event.preventDefault();
         playerContext.togglePlayPause();
       } else if (

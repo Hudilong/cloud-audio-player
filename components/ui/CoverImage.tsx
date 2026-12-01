@@ -39,7 +39,11 @@ export default function CoverImage({
   const source = useMemo(
     () =>
       track
-        ? getCoverProps(track.imageURL, track.imageBlurhash)
+        ? getCoverProps(
+            track.imageURL,
+            track.imageBlurhash,
+            track.isFeatured ? track.id : undefined,
+          )
         : getCoverProps(imageURL, imageBlurhash),
     [track, imageURL, imageBlurhash],
   );

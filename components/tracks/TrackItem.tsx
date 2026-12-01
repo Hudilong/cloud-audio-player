@@ -14,10 +14,10 @@ import ContextualMenu from './ContextualMenu';
 interface TrackItemProps {
   track: TrackWithCover;
   onSelect: (track: TrackWithCover) => void | Promise<void>;
-  onDelete: (track: TrackWithCover) => void;
+  onDelete?: (track: TrackWithCover) => void;
   onAddToQueue: (track: TrackWithCover) => void;
   onPlayNext: (track: TrackWithCover) => void;
-  onAddToPlaylist: (track: TrackWithCover) => void;
+  onAddToPlaylist?: (track: TrackWithCover) => void;
   onRemoveFromPlaylist?: (track: TrackWithCover) => void;
   onEdit?: (track: TrackWithCover) => void;
   onAddToFeatured?: (track: TrackWithCover) => void;
@@ -98,10 +98,14 @@ function TrackItem({
           },
         ]
       : []),
-    {
-      label: 'Add to Playlist',
-      onClick: () => onAddToPlaylist(track),
-    },
+    ...(onAddToPlaylist
+      ? [
+          {
+            label: 'Add to Playlist',
+            onClick: () => onAddToPlaylist(track),
+          },
+        ]
+      : []),
     ...(onRemoveFromPlaylist
       ? [
           {
@@ -110,7 +114,7 @@ function TrackItem({
           },
         ]
       : []),
-    ...(canDeleteTrack
+    ...(canDeleteTrack && onDelete
       ? [
           {
             label: 'Delete Track',

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { LibraryTrack } from '@app-types/libraryTrack';
 
 type HydrationParams = {
+  enabled?: boolean;
   setQueue: (tracks: LibraryTrack[]) => void;
   setTrack: (track: LibraryTrack | null) => void;
   setCurrentTrackIndex: (index: number) => void;
@@ -15,6 +16,7 @@ type HydrationParams = {
 };
 
 export function usePlaybackHydration({
+  enabled = true,
   setQueue,
   setTrack,
   setCurrentTrackIndex,
@@ -25,12 +27,15 @@ export function usePlaybackHydration({
   setRepeatMode,
 }: HydrationParams) {
   useEffect(() => {
+    if (!enabled) return undefined;
+    const controller = new AbortController();
+
     const fetchPlayback = async () => {
       try {
-        const res = await fetch('/api/playback');
+        const res = await fetch('/api/playback', { signal: controller.signal });
         if (!res.ok) return;
         const data = await res.json();
-        if (!data.track && !data.trackId) return;
+        if (controller.signal.aborted || (!data.track && !data.trackId)) return;
 
         const restoredQueue: LibraryTrack[] = (data.queue || []).map(
           (item: LibraryTrack) => ({
@@ -69,7 +74,9 @@ export function usePlaybackHydration({
     };
 
     fetchPlayback();
+    return () => controller.abort();
   }, [
+    enabled,
     setCurrentTime,
     setCurrentTrackIndex,
     setIsPlaying,

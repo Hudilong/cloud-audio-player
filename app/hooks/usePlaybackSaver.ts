@@ -17,10 +17,15 @@ type Snapshot = {
   repeatMode: RepeatMode;
 };
 
-export function usePlaybackSaver(snapshot: Snapshot) {
+export function usePlaybackSaver(snapshot: Snapshot, enabled: boolean) {
   const { notify } = useToast();
   const snapshotRef = useRef<Snapshot>(snapshot);
   const isDirtyRef = useRef(false);
+  const enabledRef = useRef(enabled);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+  }, [enabled]);
 
   const {
     track,
@@ -58,7 +63,7 @@ export function usePlaybackSaver(snapshot: Snapshot) {
 
   const persist = useCallback(async () => {
     const { current } = snapshotRef;
-    if (!current.track) return;
+    if (!enabledRef.current || !current.track) return;
     if (!isDirtyRef.current) return;
 
     try {
@@ -96,7 +101,7 @@ export function usePlaybackSaver(snapshot: Snapshot) {
   const debouncedPersist = useMemo(() => debounce(persist, 400), [persist]);
 
   useEffect(() => {
-    if (!snapshot.isPlaying) {
+    if (!enabled || !snapshot.isPlaying) {
       return () => {};
     }
 
@@ -107,7 +112,7 @@ export function usePlaybackSaver(snapshot: Snapshot) {
     return () => {
       window.clearInterval(interval);
     };
-  }, [persist, snapshot.isPlaying]);
+  }, [enabled, persist, snapshot.isPlaying]);
 
   return { persist, debouncedPersist };
 }

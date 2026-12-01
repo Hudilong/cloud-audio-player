@@ -1,6 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { UPLOAD_LOGIN_PATH, UPLOAD_RETURN_PATH } from '@utils/uploadNavigation';
 import AuthShell from '@components/auth/AuthShell';
 import AlertBanner from '@components/ui/AlertBanner';
 import { useAuthForm } from '../hooks/useAuthForm';
@@ -8,6 +9,9 @@ import { validateEmail } from '../../utils/validateEmail';
 
 function RegisterPage() {
   const router = useRouter();
+  const callbackUrl = useSearchParams().get('callbackUrl');
+  const loginPath =
+    callbackUrl === UPLOAD_RETURN_PATH ? UPLOAD_LOGIN_PATH : '/login';
   const { values, error, submitting, setError, updateField, handleSubmit } =
     useAuthForm({
       initialValues: {
@@ -30,7 +34,7 @@ function RegisterPage() {
 
         const data = await res.json();
         if (res.ok) {
-          router.push('/login');
+          router.push(loginPath);
         } else {
           throw new Error(data.error || 'An error occurred');
         }
@@ -45,7 +49,7 @@ function RegisterPage() {
         <p className="text-sm text-center text-muted">
           Already have an account?{' '}
           <a
-            href="/login"
+            href={loginPath}
             className="text-accentLight dark:text-accentDark hover:underline font-semibold"
           >
             Sign In

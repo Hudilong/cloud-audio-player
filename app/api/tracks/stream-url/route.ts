@@ -4,6 +4,7 @@ import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import prisma from '@utils/prisma';
 import { authOptions } from '@utils/authOptions';
+import { guestTrackFilter } from '@services/featured';
 
 const getPublicUrl = (key: string) => {
   const base = process.env.NEXT_PUBLIC_BUCKET_URL;
@@ -31,10 +32,6 @@ const createS3Client = (
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
 
-  if (!session || !session.user?.email) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
   const url = new URL(request.url);
   const id = url.searchParams.get('id');
 
@@ -42,22 +39,32 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid audio ID' }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { id: true, role: true },
-  });
+  const email = session?.user?.email;
+  const user = email
+    ? await prisma.user.findUnique({
+        where: { email },
+        select: { id: true, role: true },
+      })
+    : null;
 
-  if (!user) {
+  if (email && !user) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
 
   const audio = await prisma.track.findUnique({
-    where: { id },
+    where: user ? { id } : { id, ...guestTrackFilter },
   });
+
+  if (!user && !audio) {
+    return NextResponse.json({ error: 'Audio not found' }, { status: 404 });
+  }
 
   const hasAccess =
     audio &&
-    (audio.userId === user.id || audio.isFeatured || user.role === 'ADMIN');
+    (!user ||
+      audio.userId === user.id ||
+      audio.isFeatured ||
+      user.role === 'ADMIN');
 
   if (!audio || !hasAccess) {
     return NextResponse.json(

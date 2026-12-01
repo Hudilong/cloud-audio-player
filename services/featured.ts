@@ -1,5 +1,6 @@
 import { Prisma, Role } from '@prisma/client';
 import prisma from '@utils/prisma';
+import type { LibraryTrack } from '@app-types/libraryTrack';
 import { badRequest, notFound } from '@utils/httpError';
 
 const ORDER_GAP = 100;
@@ -8,6 +9,48 @@ const FEATURED_SYSTEM_EMAIL =
   process.env.FEATURED_SYSTEM_EMAIL || 'featured@system.local';
 const FEATURED_SYSTEM_NAME =
   process.env.FEATURED_SYSTEM_NAME || 'Featured Playlist';
+
+const featuredPlaylistFilter = {
+  name: FEATURED_PLAYLIST_NAME,
+  user: { email: FEATURED_SYSTEM_EMAIL, role: Role.ADMIN },
+} satisfies Prisma.PlaylistWhereInput;
+
+export const guestTrackFilter = {
+  user: { role: Role.ADMIN },
+  playlistTracks: { some: { playlist: featuredPlaylistFilter } },
+} satisfies Prisma.TrackWhereInput;
+
+export async function listGuestTracks(): Promise<LibraryTrack[]> {
+  const entries = await prisma.playlistTrack.findMany({
+    where: {
+      playlist: featuredPlaylistFilter,
+      track: { user: guestTrackFilter.user },
+    },
+    orderBy: { position: 'asc' },
+    select: {
+      track: {
+        select: {
+          id: true,
+          title: true,
+          artist: true,
+          album: true,
+          genre: true,
+          duration: true,
+          imageURL: true,
+          imageBlurhash: true,
+        },
+      },
+    },
+  });
+
+  return entries.map(({ track }) => ({
+    ...track,
+    title: track.title || 'Untitled track',
+    s3Key: '',
+    kind: 'featured',
+    isFeatured: true,
+  }));
+}
 
 async function ensureSystemUser(tx: Prisma.TransactionClient = prisma) {
   let systemUser = await tx.user.findUnique({

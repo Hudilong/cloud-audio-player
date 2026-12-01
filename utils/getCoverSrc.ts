@@ -13,8 +13,12 @@ export function getCoverSrcForTrack(imageURL?: string | null) {
 export function getCoverProps(
   imageURL?: string | null,
   imageBlurhash?: string | null,
+  featuredTrackId?: string,
 ) {
-  const src = getCoverSrc(imageURL);
+  const src =
+    featuredTrackId && imageURL && !imageURL.startsWith('http')
+      ? `/api/tracks/cover-url?trackId=${encodeURIComponent(featuredTrackId)}`
+      : getCoverSrc(imageURL);
   const blurDataURL = blurhashToDataURL(imageBlurhash);
   return {
     src,

@@ -62,7 +62,7 @@ function UserMenu() {
             {({ focus }) => (
               <button
                 type="button"
-                onClick={() => signOut({ callbackUrl: '/login' })}
+                onClick={() => signOut({ callbackUrl: '/' })}
                 className={`${
                   focus
                     ? 'bg-pastelPurple/15 dark:bg-accentDark/15 text-ink dark:text-textDark'
